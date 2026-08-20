@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DODGE 100 — v3.1</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,Pretendard,Arial,sans-serif;background:#05060b;color:#fff}
+button,input{font:inherit} button{border:0;cursor:pointer}
+body{display:flex;justify-content:center;align-items:center}
+#app{position:relative;width:100vw;height:100vh;overflow:hidden;background:
+radial-gradient(circle at 50% 35%,rgba(70,100,255,.10),transparent 52%),
+linear-gradient(180deg,#0b1022,#05060b)}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;top:16px;left:16px;right:16px;z-index:20;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.hud-left,.hud-right{display:flex;gap:8px;align-items:center}
+.hud-box{min-width:100px;padding:8px 12px;background:rgba(8,12,28,.78);border:1px solid rgba(255,255,255,.12);border-radius:13px;backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.22)}
+.hud-label{font-size:9px;color:#8792b2;letter-spacing:1px;text-transform:uppercase}
+.hud-value{margin-top:2px;font-size:18px;font-weight:900}
+#lives{font-size:18px;letter-spacing:2px;white-space:nowrap}
+.item-status{font-size:12px;color:#9eb0ff;margin-top:3px;min-height:14px}
+.screen{position:absolute;inset:0;z-index:30;display:flex;justify-content:center;align-items:center;padding:20px;background:rgba(4,6,15,.68);backdrop-filter:blur(14px)}
+.panel{width:min(92vw,440px);padding:32px 28px;border:1px solid rgba(255,255,255,.12);border-radius:25px;background:linear-gradient(145deg,rgba(27,36,73,.94),rgba(8,11,25,.96));box-shadow:0 30px 100px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);text-align:center}
+.logo{font-size:clamp(38px,10vw,68px);font-weight:1000;letter-spacing:-4px;background:linear-gradient(135deg,#fff,#8ca4ff,#5b7cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.subtitle{margin-top:4px;color:#8f9bbd;font-size:14px}
+.description{margin:20px 0;color:#bdc6df;line-height:1.6;font-size:14px}
+.nickname{width:100%;padding:14px 16px;border:1px solid rgba(255,255,255,.13);border-radius:13px;outline:none;background:rgba(0,0,0,.28);color:#fff;text-align:center;font-size:16px}
+.nickname::placeholder{color:#68718b}.nickname:focus{border-color:rgba(100,130,255,.7);box-shadow:0 0 0 4px rgba(80,110,255,.1)}
+.main-btn,.secondary-btn{width:100%;margin-top:10px;padding:14px;border-radius:13px}
+.main-btn{background:linear-gradient(135deg,#5f7cff,#7c55ff);color:#fff;font-weight:800;font-size:16px;box-shadow:0 12px 35px rgba(90,90,255,.25)}
+.secondary-btn{background:rgba(255,255,255,.07);color:#c9d1e7;border:1px solid rgba(255,255,255,.08);font-weight:700}
+.controls{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.control{padding:9px 5px;border-radius:10px;background:rgba(255,255,255,.045);color:#8994b0;font-size:11px}
+#gameOver,#ranking{display:none}
+.result-title,.rank-title{font-size:30px;font-weight:900}.result-score{margin-top:6px;font-size:52px;font-weight:1000;background:linear-gradient(135deg,#fff,#8da1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.result-coins{margin-top:3px;color:#ffd95c;font-weight:800}.result-lives{margin-top:5px;color:#aab4d0;font-size:13px}
+#saveStatus{margin-top:12px;min-height:18px;color:#8e9ab6;font-size:12px}
+.rank-list{margin-top:18px;max-height:340px;overflow-y:auto;text-align:left}.rank-row{display:grid;grid-template-columns:42px 1fr auto;align-items:center;padding:12px 10px;margin-bottom:7px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.04)}
+.rank-number{font-weight:900;color:#7f8baa}.rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.rank-score{font-weight:900}.rank-loading{text-align:center;padding:30px 0;color:#818ba4}
+#mobileControls{position:absolute;left:18px;right:18px;bottom:20px;z-index:15;display:none;justify-content:space-between;pointer-events:none}
+.mobile-group{display:flex;gap:10px;pointer-events:auto}.mobile-btn{width:66px;height:66px;border-radius:50%;background:rgba(20,27,55,.72);border:1px solid rgba(255,255,255,.12);color:#fff;font-size:24px;backdrop-filter:blur(10px);touch-action:none}.mobile-btn:active{transform:scale(.94)}
+#itemToast{position:absolute;left:50%;top:82px;transform:translateX(-50%) translateY(-8px);z-index:25;opacity:0;pointer-events:none;padding:8px 14px;border-radius:999px;background:rgba(13,20,48,.9);border:1px solid rgba(130,150,255,.35);font-weight:800;font-size:12px;transition:.2s}
+#itemToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:700px){#hud{top:9px;left:9px;right:9px}.hud-box{min-width:0;padding:7px 9px}.hud-value{font-size:16px}#mobileControls{display:flex}.panel{padding:28px 20px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="hud-left">
+      <div class="hud-box"><div class="hud-label">Score</div><div class="hud-value" id="score">0</div></div>
+      <div class="hud-box"><div class="hud-label">Lives</div><div class="hud-value" id="lives">❤️❤️❤️</div></div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-box"><div class="hud-label">Coins</div><div class="hud-value">🪙 <span id="coins">0</span></div><div class="item-status" id="itemStatus"></div></div>
+    </div>
+  </div>
+
+  <canvas id="game"></canvas>
+  <div id="itemToast"></div>
+
+  <div id="mobileControls">
+    <div class="mobile-group">
+      <button class="mobile-btn" id="leftBtn">◀</button>
+      <button class="mobile-btn" id="rightBtn">▶</button>
+    </div>
+    <div class="mobile-group">
+      <button class="mobile-btn" id="upBtn">▲</button>
+      <button class="mobile-btn" id="downBtn">▼</button>
+    </div>
+  </div>
+
+  <div class="screen" id="startScreen">
+    <div class="panel">
+      <div class="logo">DODGE 100</div>
+      <div class="subtitle">SURVIVE. COLLECT. CLIMB.</div>
+      <div class="description">
+        떨어지는 장애물을 피하세요.<br>
+        <b>목숨 3개</b>로 시작하고 🪙 코인과 아이템을 모아<br>
+        최고 점수에 도전하세요.
+      </div>
+      <input id="nickname" class="nickname" maxlength="12" placeholder="닉네임 입력" autocomplete="off">
+      <button class="main-btn" id="startBtn">GAME START</button>
+      <button class="secondary-btn" id="rankingBtn">🏆 GLOBAL RANKING</button>
+      <button class="secondary-btn" id="shopBtn">🎨 SKIN SHOP · 🪙 <span id="startCoins">0</span></button>
+      <div class="controls">
+        <div class="control">WASD / 방향키</div>
+        <div class="control">🪙 코인</div>
+        <div class="control">🛡️ 실드 / ❤️ 회복</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="gameOver">
+    <div class="panel">
+      <div class="result-title">GAME OVER</div>
+      <div class="result-score" id="finalScore">0</div>
+      <div class="result-coins">🪙 <span id="finalCoins">0</span></div>
+      <div class="result-lives">목숨을 모두 소진했습니다.</div>
+      <div id="saveStatus">점수를 저장하는 중...</div>
+      <button class="main-btn" id="retryBtn">PLAY AGAIN</button>
+      <button class="secondary-btn" id="gameOverRankingBtn">🏆 RANKING</button>
+      <button class="secondary-btn" id="gameOverShopBtn">🎨 SKIN SHOP</button>
+    </div>
+  </div>
+
+  <div class="screen" id="shop" style="display:none">
+    <div class="panel">
+      <div class="rank-title">🎨 SKIN SHOP</div>
+      <div style="margin:8px 0 14px;color:#ffd95c;font-weight:900">🪙 보유 코인 <span id="shopCoins">0</span></div>
+      <div id="skinList" class="rank-list" style="max-height:52vh;overflow:auto"></div>
+      <button class="secondary-btn" id="closeShopBtn">닫기</button>
+    </div>
+  </div>
+
+  <div class="screen" id="ranking">
+    <div class="panel">
+      <div class="rank-title">🏆 GLOBAL RANKING</div>
+      <div class="rank-list" id="rankList"><div class="rank-loading">랭킹을 불러오는 중...</div></div>
+      <button class="secondary-btn" id="closeRankingBtn">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://uxkxvrbwkhwzfhhwtbrh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Ycr5ptHqp3Wo0mQd--y40g_3U6Qyr4J";
+const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const app = document.getElementById("app");
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let width=0,height=0,dpr=1;
+let gameRunning=false, score=0, coins=0, lives=3, nickname="";
+let player=null, obstacles=[], coinObjects=[], itemObjects=[], particles=[];
+
+function resizeCanvas(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  width=app.clientWidth; height=app.clientHeight;
+  canvas.width=width*dpr; canvas.height=height*dpr;
+  canvas.style.width=width+"px"; canvas.style.height=height+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(player){
+    player.x=Math.max(0,Math.min(width-player.width,player.x));
+    player.y=Math.max(70,Math.min(height-player.height-15,player.y));
+  }
+}
+window.addEventListener("resize",resizeCanvas);
+resizeCanvas();
+let difficulty=1, obstacleTimer=.4, coinTimer=.8, itemTimer=4, lastTime=0;
+let invulnerable=0, shieldTime=0, toastTimer=0;
+const SKINS=[
+  {id:"default",name:"NEON",price:0,fill:"#6f8cff",glow:"#506eff",element:"none",rarity:"기본",effect:"basic"},
+  {id:"ruby",name:"RUBY",price:100,fill:"#ff5274",glow:"#ff315e",element:"fire",rarity:"희귀",effect:"fire"},
+  {id:"emerald",name:"EMERALD",price:150,fill:"#49d99b",glow:"#20bd7d",element:"nature",rarity:"희귀",effect:"leaf"},
+  {id:"ice",name:"ICE",price:200,fill:"#77e8ff",glow:"#24cfff",element:"ice",rarity:"희귀",effect:"snow"},
+  {id:"thunder",name:"THUNDER",price:300,fill:"#ffe66a",glow:"#a98bff",element:"lightning",rarity:"에픽",effect:"bolt"},
+  {id:"light",name:"LIGHT",price:500,fill:"#fff6b0",glow:"#ffffff",element:"light",rarity:"전설",effect:"light"},
+  {id:"dark",name:"DARK",price:550,fill:"#9d75ff",glow:"#4b1d9b",element:"dark",rarity:"전설",effect:"dark"},
+  {id:"cosmic",name:"COSMIC",price:600,fill:"#ff8de7",glow:"#7b5cff",element:"cosmic",rarity:"신화",effect:"cosmic"}
+];
+let ownedSkins=JSON.parse(localStorage.getItem("dodge100_owned_skins")||'["default"]');
+let equippedSkin=localStorage.getItem("dodge100_equipped_skin")||"default";
+let totalCoins=Number(localStorage.getItem("dodge100_total_coins")||"0");
+
+const keys={left:false,right:false,up:false,down:false};
+const startScreen=document.getElementById("startScreen");
+const gameOverScreen=document.getElementById("gameOver");
+const rankingScreen=document.getElementById("ranking");
+const scoreEl=document.getElementById("score");
+const coinsEl=document.getElementById("coins");
+const livesEl=document.getElementById("lives");
+const itemStatusEl=document.getElementById("itemStatus");
+const nicknameInput=document.getElementById("nickname");
+const finalScoreEl=document.getElementById("finalScore");
+const finalCoinsEl=document.getElementById("finalCoins");
+const saveStatus=document.getElementById("saveStatus");
+const rankList=document.getElementById("rankList");
+const toast=document.getElementById("itemToast");
+
+function createPlayer(){
+  return {x:width/2-21,y:height-110,width:42,height:42,speed:410,trail:[]};
+}
+function updateLives(){
+  livesEl.textContent="❤️".repeat(Math.max(0,lives))+"🖤".repeat(3-Math.max(0,lives));
+}
+function showToast(text){
+  toast.textContent=text; toast.classList.add("show"); toastTimer=1.3;
+}
+function updateItemStatus(){
+  itemStatusEl.textContent=shieldTime>0 ? "🛡️ "+shieldTime.toFixed(1)+"s" : "";
+}
+function createCoinBurst(x,y,gain){
+  const count=gain===100?34:gain===10?20:8;
+  const color="#ffd84a";
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2,s=70+Math.random()*220;
+    particles.push({
+      x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,
+      life:.5+Math.random()*.45,max:.9,
+      size:gain===100?3+Math.random()*5:2+Math.random()*4,color
+    });
+  }
+}
+function drawSkinEffect(skin,cx,cy,r){
+  const t=performance.now()/1000;
+  ctx.save();
+  ctx.globalCompositeOperation="lighter";
+  if(skin.effect==="fire"){
+    for(let i=0;i<7;i++){
+      const a=t*3+i*.9, rr=r+8+i*4;
+      ctx.globalAlpha=.35;
+      ctx.fillStyle="#ff4b2b";
+      ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,2+i*.45,0,Math.PI*2);ctx.fill();
+    }
+  }else if(skin.effect==="leaf"){
+    for(let i=0;i<6;i++){
+      const a=-t*1.8+i*1.05, rr=r+9+(i%3)*5;
+      ctx.globalAlpha=.55;
+      ctx.fillStyle="#49d99b";
+      ctx.beginPath();ctx.ellipse(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,3,6,a,0,Math.PI*2);ctx.fill();
+    }
+  }else if(skin.effect==="snow"){
+    for(let i=0;i<9;i++){
+      const a=t*.8+i*.7, rr=r+10+(i%4)*5;
+      ctx.globalAlpha=.5;
+      ctx.fillStyle="#bdf7ff";
+      ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,2.5,0,Math.PI*2);ctx.fill();
+    }
+  }else if(skin.effect==="bolt"){
+    ctx.strokeStyle="#c9b5ff";ctx.lineWidth=2;ctx.globalAlpha=.75;
+    for(let i=0;i<4;i++){
+      const a=t*2+i*Math.PI/2;
+      ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+      ctx.lineTo(cx+Math.cos(a+.3)*(r+18),cy+Math.sin(a+.3)*(r+18));
+      ctx.lineTo(cx+Math.cos(a+.55)*(r+8),cy+Math.sin(a+.55)*(r+8));
+      ctx.stroke();
+    }
+  }else if(skin.effect==="light"){
+    const g=ctx.createRadialGradient(cx,cy,2,cx,cy,r+30);
+    g.addColorStop(0,"rgba(255,255,255,.75)");g.addColorStop(.35,"rgba(255,245,170,.35)");g.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=g;ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(cx,cy,r+30,0,Math.PI*2);ctx.fill();
+    for(let i=0;i<8;i++){
+      const a=t*.6+i*Math.PI/4;
+      ctx.strokeStyle="#fff";ctx.globalAlpha=.35;
+      ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*(r+28),cy+Math.sin(a)*(r+28));ctx.stroke();
+    }
+  }else if(skin.effect==="dark"){
+    ctx.strokeStyle="#7e42ff";ctx.lineWidth=3;ctx.globalAlpha=.7;
+    ctx.beginPath();ctx.arc(cx,cy,r+12+Math.sin(t*3)*3,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<8;i++){
+      const a=-t+i*Math.PI/4, rr=r+18;
+      ctx.fillStyle="#3b117e";ctx.globalAlpha=.55;
+      ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,3,0,Math.PI*2);ctx.fill();
+    }
+  }else if(skin.effect==="cosmic"){
+    for(let i=0;i<12;i++){
+      const a=t*(.5+(i%3)*.18)+i*Math.PI/6, rr=r+10+(i%4)*7;
+      ctx.fillStyle=i%2?"#ff7bdc":"#7c6cff";ctx.globalAlpha=.65;
+      ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,2.5+(i%3),0,Math.PI*2);ctx.fill();
+    }
+    ctx.strokeStyle="#fff";ctx.globalAlpha=.3;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(cx,cy,r+22+Math.sin(t*2)*4,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function updateCoinLabels(){
+  document.getElementById("startCoins").textContent=totalCoins;
+  document.getElementById("shopCoins").textContent=totalCoins;
+}
+function getSkin(){
+  return SKINS.find(s=>s.id===equippedSkin)||SKINS[0];
+}
+function renderShop(){
+  updateCoinLabels();
+  const list=document.getElementById("skinList");
+  list.innerHTML="";
+  SKINS.forEach(s=>{
+    const owned=ownedSkins.includes(s.id), equipped=equippedSkin===s.id;
+    const row=document.createElement("div");
+    row.className="rank-row";
+    row.style.gridTemplateColumns="42px 1fr auto";
+    row.innerHTML=`<div style="width:28px;height:28px;border-radius:50%;background:${s.fill};box-shadow:0 0 15px ${s.glow}"></div>
+      <div><div class="rank-name">${s.name} <span style="font-size:10px;color:#ffd95c">${s.rarity}</span></div>
+      <div style="font-size:11px;color:#9ba7c2">${s.element==="none"?"기본 효과":s.element.toUpperCase()+" 원소 효과"} · ${s.price===0?"기본":owned?"보유":`🪙 ${s.price}`}</div></div>
+      <button class="secondary-btn" style="width:auto;margin:0;padding:8px 11px" data-skin="${s.id}">${equipped?"장착 중":owned?"장착":`구매`}</button>`;
+    list.appendChild(row);
+  });
+  list.querySelectorAll("[data-skin]").forEach(btn=>btn.addEventListener("click",()=>{
+    const s=SKINS.find(x=>x.id===btn.dataset.skin);
+    if(ownedSkins.includes(s.id)){equippedSkin=s.id;localStorage.setItem("dodge100_equipped_skin",equippedSkin);renderShop();return}
+    if(totalCoins>=s.price){
+      totalCoins-=s.price; ownedSkins.push(s.id);
+      localStorage.setItem("dodge100_total_coins",String(totalCoins));
+      localStorage.setItem("dodge100_owned_skins",JSON.stringify(ownedSkins));
+      equippedSkin=s.id;localStorage.setItem("dodge100_equipped_skin",equippedSkin);
+      renderShop();
+      showToast("🎨 "+s.name+" 스킨 구매 & 장착!");
+    }else showToast("🪙 코인이 부족합니다.");
+  }));
+}
+function openShop(){renderShop();document.getElementById("shop").style.display="flex";startScreen.style.display="none";gameOverScreen.style.display="none"}
+function startGame(){
+  nickname=nicknameInput.value.trim().replace(/[<>]/g,"")||"PLAYER";
+  score=0; coins=0; lives=3; difficulty=1; invulnerable=1.2; shieldTime=0;
+  obstacles=[]; coinObjects=[]; itemObjects=[]; particles=[];
+  obstacleTimer=.35; coinTimer=.7; itemTimer=3.5;
+  player=createPlayer(); gameRunning=true;
+  keys.left=keys.right=keys.up=keys.down=false;
+  scoreEl.textContent="0"; coinsEl.textContent="0"; updateLives(); updateItemStatus();
+  startScreen.style.display="none"; gameOverScreen.style.display="none"; rankingScreen.style.display="none"; document.getElementById("shop").style.display="none";
+  lastTime=performance.now(); requestAnimationFrame(gameLoop);
+}
+function loseLife(){
+  if(invulnerable>0) return;
+  if(shieldTime>0){
+    shieldTime=0;
+    updateItemStatus();
+    createParticle(player.x+player.width/2,player.y+player.height/2,24);
+    showToast("🛡️ 실드가 충격을 막았습니다!");
+    invulnerable=0.55;
+    return;
+  }
+  lives--; updateLives();
+  createParticle(player.x+player.width/2,player.y+player.height/2,28);
+  if(lives<=0){ gameOver(); return; }
+  invulnerable=1.25;
+  showToast("💥 충돌! 목숨 -1 · 잠깐 무적");
+}
+async function gameOver(){
+  if(!gameRunning)return;
+  gameRunning=false;
+  finalScoreEl.textContent=Math.floor(score).toLocaleString();
+  finalCoinsEl.textContent=coins;
+  gameOverScreen.style.display="flex";
+  await saveScore();
+}
+async function saveScore(){
+  saveStatus.textContent="점수를 저장하는 중...";
+  if(!supabaseClient){saveStatus.textContent="Supabase 연결 실패";return}
+  try{
+    const {error}=await supabaseClient.from("scores").insert({nickname,score:Math.floor(score),coins});
+    if(error)throw error;
+    saveStatus.textContent="✓ 글로벌 랭킹에 등록되었습니다.";
+  }catch(e){console.error(e);saveStatus.textContent="점수 저장 실패";}
+}
+async function loadRanking(){
+  rankList.innerHTML='<div class="rank-loading">랭킹을 불러오는 중...</div>';
+  rankingScreen.style.display="flex";
+  try{
+    const {data,error}=await supabaseClient.from("scores").select("nickname,score,coins,created_at").order("score",{ascending:false}).limit(10);
+    if(error)throw error;
+    if(!data?.length){rankList.innerHTML='<div class="rank-loading">아직 등록된 기록이 없습니다.</div>';return}
+    rankList.innerHTML="";
+    data.forEach((row,i)=>{
+      const div=document.createElement("div"); div.className="rank-row";
+      div.innerHTML=`<div class="rank-number">${i===0?"🥇":i===1?"🥈":i===2?"🥉":i+1}</div>
+      <div class="rank-name">${escapeHTML(row.nickname)}</div>
+      <div class="rank-score">${Number(row.score).toLocaleString()}</div>`;
+      rankList.appendChild(div);
+    });
+  }catch(e){console.error(e);rankList.innerHTML='<div class="rank-loading">랭킹을 불러오지 못했습니다.</div>'}
+}
+function escapeHTML(v){return String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}
+
+function spawnObstacle(){
+  const size=24+Math.random()*42;
+  const speed=210+Math.random()*120+difficulty*24;
+  const side=Math.floor(Math.random()*4);
+  let x,y,vx,vy;
+  if(side===0){ // top
+    x=Math.random()*width; y=-size; vx=(Math.random()-.5)*120; vy=speed;
+  }else if(side===1){ // right
+    x=width+size; y=Math.random()*height; vx=-speed; vy=(Math.random()-.5)*120;
+  }else if(side===2){ // bottom
+    x=Math.random()*width; y=height+size; vx=(Math.random()-.5)*120; vy=-speed;
+  }else{ // left
+    x=-size; y=Math.random()*height; vx=speed; vy=(Math.random()-.5)*120;
+  }
+  obstacles.push({x,y,width:size,height:size,vx,vy,
+    rotation:Math.random()*Math.PI,rotationSpeed:(Math.random()-.5)*5});
+}
+function spawnCoin(){
+  const roll=Math.random();
+  const value=roll<0.05?100:(roll<0.25?10:1);
+  const r=value===100?13:value===10?11:9;
+  const speed=150+difficulty*8;
+  const side=Math.floor(Math.random()*4);
+  let x,y,vx,vy;
+  if(side===0){x=25+Math.random()*Math.max(1,width-50);y=-25;vx=(Math.random()-.5)*120;vy=speed;}
+  else if(side===1){x=width+25;y=70+Math.random()*Math.max(1,height-120);vx=-speed;vy=(Math.random()-.5)*120;}
+  else if(side===2){x=25+Math.random()*Math.max(1,width-50);y=height+25;vx=(Math.random()-.5)*120;vy=-speed;}
+  else{x=-25;y=70+Math.random()*Math.max(1,height-120);vx=speed;vy=(Math.random()-.5)*120;}
+  coinObjects.push({x,y,r,vx,vy,value,pulse:Math.random()*6.28,spin:Math.random()*6.28});
+}
+function spawnItem(){
+  const type=Math.random()<.52?"shield":"heart";
+  const side=Math.random()<.55 ? 0 : (Math.random()<.5 ? 1 : 2);
+  let x,y,vx,vy;
+  const speed=150+difficulty*10;
+  if(side===0){x=30+Math.random()*Math.max(1,width-60);y=-30;vx=(Math.random()-.5)*80;vy=speed;}
+  else if(side===1){x=-30;y=70+Math.random()*Math.max(1,height-120);vx=speed;vy=(Math.random()-.5)*80;}
+  else{x=width+30;y=70+Math.random()*Math.max(1,height-120);vx=-speed;vy=(Math.random()-.5)*80;}
+  itemObjects.push({type,x,y,vx,vy,size:18,pulse:Math.random()*6.28});
+}
+function createParticle(x,y,n=8){
+  for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*230,vy:(Math.random()-.5)*230,life:.45+Math.random()*.5,size:2+Math.random()*4});
+}
+function rectCollision(a,b){return a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y}
+function circleHit(p,c){const dx=p.x+p.width/2-c.x,dy=p.y+p.height/2-c.y;const radius=c.r??c.size??0;return Math.hypot(dx,dy)<p.width*.42+radius}
+
+function update(dt){
+  difficulty+=dt*.045;
+  score+=dt*100*difficulty;
+  scoreEl.textContent=Math.floor(score).toLocaleString();
+
+  let dx=(keys.right?1:0)-(keys.left?1:0);
+  let dy=(keys.down?1:0)-(keys.up?1:0);
+  if(dx&&dy){dx*=.707;dy*=.707}
+  player.x+=dx*player.speed*dt; player.y+=dy*player.speed*dt;
+  player.x=Math.max(0,Math.min(width-player.width,player.x));
+  player.y=Math.max(65,Math.min(height-player.height-12,player.y));
+
+  if(invulnerable>0)invulnerable-=dt;
+  if(shieldTime>0)shieldTime=Math.max(0,shieldTime-dt);
+  updateItemStatus();
+
+  player.trail.push({x:player.x,y:player.y,life:.25});
+  if(player.trail.length>18)player.trail.shift();
+  player.trail.forEach(p=>p.life-=dt);
+
+  obstacleTimer-=dt;
+  const spawnRate=Math.max(.28,.72-difficulty*.018);
+  if(obstacleTimer<=0){spawnObstacle();obstacleTimer=spawnRate}
+  for(let i=obstacles.length-1;i>=0;i--){
+    const o=obstacles[i]; o.x+=o.vx*dt; o.y+=o.vy*dt; o.rotation+=o.rotationSpeed*dt;
+    if(rectCollision(player,o)){
+      obstacles.splice(i,1); loseLife(); if(!gameRunning)return; continue;
+    }
+    if(o.x < -120 || o.x > width+120 || o.y < -120 || o.y > height+120) obstacles.splice(i,1);
+  }
+
+  coinTimer-=dt;
+  if(coinTimer<=0){spawnCoin();coinTimer=.65+Math.random()*1.0}
+  for(let i=coinObjects.length-1;i>=0;i--){
+    const c=coinObjects[i];
+    c.x+=c.vx*dt;c.y+=c.vy*dt;c.pulse+=dt*5;c.spin+=dt*7;
+    if(circleHit(player,c)){
+      const gain=c.value;
+      coins+=gain; totalCoins+=gain;
+      localStorage.setItem("dodge100_total_coins",String(totalCoins));
+      coinsEl.textContent=coins; updateCoinLabels(); score+=250;
+      createCoinBurst(c.x,c.y,gain);
+      showToast(`🪙 +${gain} 코인!`);
+      coinObjects.splice(i,1); continue;
+    }
+    if(c.x < -70 || c.x > width+70 || c.y < -70 || c.y > height+70) coinObjects.splice(i,1);
+  }
+
+  itemTimer-=dt;
+  if(itemTimer<=0){spawnItem();itemTimer=5+Math.random()*5}
+  for(let i=itemObjects.length-1;i>=0;i--){
+    const it=itemObjects[i];it.x+=it.vx*dt;it.y+=it.vy*dt;it.pulse+=dt*5;
+    if(circleHit(player,it)){
+      if(it.type==="shield"){shieldTime=5;showToast("🛡️ 실드 획득! 5초 무적")}
+      else{lives=Math.min(3,lives+1);updateLives();showToast(lives===3?"❤️ 목숨 최대!":"❤️ 목숨 +1")}
+      score+=150;createParticle(it.x,it.y,16);itemObjects.splice(i,1);continue;
+    }
+    if(it.x < -80 || it.x > width+80 || it.y < -80 || it.y > height+80) itemObjects.splice(i,1);
+  }
+
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}
+  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.classList.remove("show")}
+}
+
+function draw(){
+  ctx.clearRect(0,0,width,height);
+  const bg=ctx.createLinearGradient(0,0,0,height);bg.addColorStop(0,"#0b1022");bg.addColorStop(1,"#05060b");ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+  ctx.strokeStyle="rgba(255,255,255,.025)";ctx.lineWidth=1;
+  const grid=45,offset=(performance.now()/40)%grid;
+  for(let x=-grid+offset;x<width;x+=grid){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,height);ctx.stroke()}
+  for(let y=-grid+offset;y<height;y+=grid){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(width,y);ctx.stroke()}
+
+  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle="#a7b6ff";ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
+
+  coinObjects.forEach(c=>{
+    const bob=Math.sin(c.pulse)*2;
+    const is100=c.value===100,is10=c.value===10;
+    const fill="#ffd84a";
+    const glow=is100?"#fff4a3":is10?"#ffe978":"#ffd84a";
+    ctx.save();
+    ctx.translate(c.x,c.y+bob);
+    ctx.rotate(Math.sin(c.spin)*.18);
+
+    // Higher-value coins are still unmistakably coins; only brightness/glow changes.
+    ctx.shadowBlur=is100?42:is10?26:14;
+    ctx.shadowColor=glow;
+    ctx.fillStyle=fill;
+    ctx.beginPath();ctx.arc(0,0,c.r,0,Math.PI*2);ctx.fill();
+
+    ctx.lineWidth=is100?3:is10?2:1.5;
+    ctx.strokeStyle=is100?"#fffbd7":is10?"#fff3a0":"#fff0a0";
+    ctx.stroke();
+
+    ctx.fillStyle="#fff8c7";
+    ctx.font=`900 ${is100?10:is10?9:8}px system-ui`;
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(String(c.value),0,1);
+
+    if(is10){
+      ctx.globalAlpha=.55;
+      ctx.strokeStyle="#fff3a0";ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(0,0,c.r+5+Math.sin(c.pulse)*1.5,0,Math.PI*2);ctx.stroke();
+    }else if(is100){
+      // Strong radiant gold/white aura, no heart or other icon.
+      const g=ctx.createRadialGradient(0,0,2,0,0,c.r+24);
+      g.addColorStop(0,"rgba(255,255,220,.75)");
+      g.addColorStop(.35,"rgba(255,225,80,.35)");
+      g.addColorStop(1,"rgba(255,220,60,0)");
+      ctx.fillStyle=g;ctx.globalAlpha=.9;
+      ctx.beginPath();ctx.arc(0,0,c.r+24,0,Math.PI*2);ctx.fill();
+      for(let k=0;k<8;k++){
+        const a=c.spin+k*Math.PI/4;
+        ctx.strokeStyle="#fff6ad";ctx.globalAlpha=.55;ctx.lineWidth=1.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a)*(c.r+5),Math.sin(a)*(c.r+5));
+        ctx.lineTo(Math.cos(a)*(c.r+15),Math.sin(a)*(c.r+15));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  });
+
+  itemObjects.forEach(it=>{
+    ctx.save();ctx.translate(it.x,it.y);const pulse=1+Math.sin(it.pulse)*.08;ctx.scale(pulse,pulse);
+    ctx.shadowBlur=18;ctx.shadowColor=it.type==="shield"?"rgba(80,130,255,.8)":"rgba(255,90,120,.8)";
+    ctx.fillStyle=it.type==="shield"?"#6f8cff":"#ff5f7d";ctx.beginPath();ctx.arc(0,0,it.size,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;ctx.font="18px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(it.type==="shield"?"🛡️":"❤️",0,1);ctx.restore();
+  });
+
+  obstacles.forEach(o=>{
+    ctx.save();ctx.translate(o.x+o.width/2,o.y+o.height/2);ctx.rotate(o.rotation);
+    const g=ctx.createLinearGradient(-o.width/2,-o.height/2,o.width/2,o.height/2);g.addColorStop(0,"#ff617c");g.addColorStop(1,"#a92750");ctx.fillStyle=g;ctx.shadowBlur=18;ctx.shadowColor="rgba(255,50,100,.35)";
+    ctx.beginPath();ctx.roundRect(-o.width/2,-o.height/2,o.width,o.height,8);ctx.fill();ctx.restore();
+  });
+
+  if(player){
+    player.trail.forEach(p=>{if(p.life<=0)return;ctx.globalAlpha=p.life*.25;ctx.fillStyle="#6f8cff";ctx.beginPath();ctx.arc(p.x+player.width/2,p.y+player.height/2,player.width*.35*p.life,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
+    const blink=invulnerable>0&&Math.floor(invulnerable*12)%2===0;
+    if(!blink){
+      const cx=player.x+player.width/2,cy=player.y+player.height/2,r=player.width/2;
+      const skin=getSkin();
+      drawSkinEffect(skin,cx,cy,r);
+      const g=ctx.createRadialGradient(cx-7,cy-7,2,cx,cy,r);g.addColorStop(0,"#ffffff");g.addColorStop(.25,skin.fill);g.addColorStop(1,skin.glow);ctx.fillStyle=g;
+      ctx.shadowBlur=shieldTime>0?35:30;ctx.shadowColor=shieldTime>0?"rgba(90,160,255,.9)":skin.glow;
+      ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle="#0a0f27";ctx.beginPath();ctx.arc(cx-7,cy-2,3,0,Math.PI*2);ctx.arc(cx+7,cy-2,3,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(cx,cy+2,8,.15,Math.PI-.15);ctx.strokeStyle="#0a0f27";ctx.lineWidth=2;ctx.stroke();
+    }
+    if(shieldTime>0){ctx.strokeStyle="rgba(120,190,255,.85)";ctx.lineWidth=3;ctx.beginPath();ctx.arc(player.x+21,player.y+21,29+Math.sin(performance.now()/100)*2,0,Math.PI*2);ctx.stroke()}
+  }
+}
+
+function gameLoop(t){
+  if(!gameRunning)return;
+  const dt=Math.min((t-lastTime)/1000,.033);lastTime=t;update(dt);draw();
+  if(gameRunning)requestAnimationFrame(gameLoop);
+}
+
+const keyMap={ArrowLeft:"left",a:"left",A:"left",ArrowRight:"right",d:"right",D:"right",ArrowUp:"up",w:"up",W:"up",ArrowDown:"down",s:"down",S:"down"};
+window.addEventListener("keydown",e=>{
+  const k=keyMap[e.key];if(k){keys[k]=true;e.preventDefault()}
+  if(e.code==="Space"&& !gameRunning && gameOverScreen.style.display==="flex"){e.preventDefault();startGame()}
+});
+window.addEventListener("keyup",e=>{const k=keyMap[e.key];if(k){keys[k]=false;e.preventDefault()}});
+
+function bindHold(id,key){
+  const el=document.getElementById(id);
+  const on=e=>{e.preventDefault();keys[key]=true};
+  const off=e=>{e.preventDefault();keys[key]=false};
+  ["pointerdown","touchstart"].forEach(ev=>el.addEventListener(ev,on,{passive:false}));
+  ["pointerup","pointercancel","pointerleave","touchend","touchcancel"].forEach(ev=>el.addEventListener(ev,off,{passive:false}));
+}
+bindHold("leftBtn","left");bindHold("rightBtn","right");bindHold("upBtn","up");bindHold("downBtn","down");
+
+document.getElementById("startBtn").addEventListener("click",startGame);
+document.getElementById("retryBtn").addEventListener("click",startGame);
+document.getElementById("rankingBtn").addEventListener("click",loadRanking);
+document.getElementById("shopBtn").addEventListener("click",openShop);
+document.getElementById("gameOverShopBtn").addEventListener("click",openShop);
+document.getElementById("closeShopBtn").addEventListener("click",()=>{document.getElementById("shop").style.display="none";startScreen.style.display="flex"});
+document.getElementById("gameOverRankingBtn").addEventListener("click",loadRanking);
+document.getElementById("closeRankingBtn").addEventListener("click",()=>{rankingScreen.style.display="none";if(!gameRunning)startScreen.style.display="flex"});
+nicknameInput.addEventListener("keydown",e=>{if(e.key==="Enter")startGame()});
+
+player=createPlayer();updateCoinLabels();draw();
+</script>
+</body>
+</html>
